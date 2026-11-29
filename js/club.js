@@ -14,6 +14,7 @@ const LOCAL_KEY = (tree) => `december-club.cards.${tree}`;
 
 let me = null;              // { no, token, local, nickname }
 let online = false;
+let keepSaved = false;      // 잠깐 오프라인일 때: 저장된 멤버 정보를 덮어쓰지 않음
 const names = new Map();    // 번호 → 닉네임
 
 export const memberName = (no) => names.get(Number(no)) || `Club Member ${String(no ?? 0).padStart(2, '0')}`;
@@ -137,11 +138,19 @@ export async function join() {
       const { no, token } = await api('POST', '/api/member', {});
       me = { no, token }; online = true;
       write(ME_KEY, me);
+      // 서버 기록만 사라진 경우: 예전에 정한 닉네임은 그대로 이어 씀 (다시 묻지 않음)
+      if (saved?.nickname) await setNickname(saved.nickname).catch(() => {});
     }
   } catch {
     online = false;
-    me = saved?.local ? saved : { no: 1, local: true };
-    write(ME_KEY, me);
+    if (saved?.token && !saved.local) {
+      // 잠깐 연결이 안 될 뿐 — 저장된 멤버 정보는 지우지 않고, 다음 방문 때 다시 연결
+      me = { no: saved.no, nickname: saved.nickname, local: true };
+      keepSaved = true;
+    } else {
+      me = saved?.local ? saved : { no: 1, local: true };
+      write(ME_KEY, me);
+    }
   }
   if (me.nickname) names.set(me.no, me.nickname);
   if (online) await refreshNames();
@@ -161,7 +170,7 @@ export async function setNickname(raw) {
   }
   me.nickname = saved;
   names.set(me.no, saved);
-  write(ME_KEY, me);
+  if (!keepSaved) write(ME_KEY, me);
   return saved;
 }
 

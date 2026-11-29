@@ -268,7 +268,7 @@ window.Sound = (() => {
   const CLAVE = [0, 3, 6, 10, 13];                          // 림샷
 
   const music = (() => {
-    let gain = null, wanted = false, playing = false, muted = false;
+    let gain = null, wanted = false, playing = false, muted = false, ducked = false;
     let bar = 0, song = 0, nextBar = 0, timer = null, noise = null;
     const human = () => (Math.random() - 0.5) * 0.012;      // 사람이 치는 듯 살짝 어긋나게
 
@@ -387,7 +387,7 @@ window.Sound = (() => {
       playing = true;
       gain = ctx.createGain();
       gain.gain.value = 0;
-      gain.gain.linearRampToValueAtTime(muted ? 0 : 0.55, ctx.currentTime + 3);   // 서서히 들어옴
+      gain.gain.linearRampToValueAtTime(muted || ducked ? 0 : 0.55, ctx.currentTime + 3);   // 서서히 들어옴
       gain.connect(out);
       nextBar = ctx.currentTime + 0.6;
       timer = setInterval(tick, 150);
@@ -403,14 +403,22 @@ window.Sound = (() => {
     return {
       start() { wanted = true; this._maybeBegin(); },
       _maybeBegin() { if (wanted && ready()) begin(); },
+      _fade(sec) {
+        if (!gain) return;
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(muted || ducked ? 0 : 0.55, ctx.currentTime + sec);
+      },
       toggle() {
         muted = !muted;
-        if (gain) {
-          gain.gain.cancelScheduledValues(ctx.currentTime);
-          gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(muted ? 0 : 0.55, ctx.currentTime + 0.6);
-        }
+        this._fade(0.6);
         return !muted;
+      },
+      /** 우체통 LP 로 노래를 트는 동안 배경 음악을 잠시 줄임 */
+      duck(on) {
+        if (ducked === !!on) return;
+        ducked = !!on;
+        this._fade(on ? 0.5 : 2);
       },
       get muted() { return muted; },
     };

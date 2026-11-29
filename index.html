@@ -378,72 +378,183 @@
     .mine__actions .mine__join { padding: 12px 28px; font-size: 15px; }
     .mine[data-guest] .mine__sub { margin: 8px 0 12px; font-size: 13px; line-height: 1.6; opacity: 0.85; word-break: keep-all; }
 
-    /* ── 음악 우체통: 추천 노래 목록 ── */
+    /* ── 음악 우체통: LP 자켓(신청곡 목록) + 옆으로 빠져나와 도는 LP 판 ── */
     .songs {
       position: fixed; inset: 0; z-index: 30;
       display: grid; place-items: center;
       padding: 16px;
-      background: rgba(4, 14, 44, 0.5);
-      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      overflow: hidden;
+      background: rgba(2, 4, 12, 0.78);
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
       animation: nick-in .4s ease both;
+      --red: #e0414a;
+      --ink: #efe9df;
+      --line: rgba(239, 233, 223, 0.12);
     }
     .songs[hidden] { display: none; }
-    .songs__card {
+    .lp {
+      --S: min(440px, calc(100vw - 230px), calc(100dvh - 40px));   /* 자켓 한 변 */
+      --D: calc(var(--S) * 0.94);                                   /* 판 지름 */
       position: relative;
-      width: min(440px, 100%);
-      max-height: min(640px, calc(100dvh - 32px));
-      display: flex; flex-direction: column;
+      width: calc(var(--S) + var(--D) * 0.62);
+      display: flex;
+    }
+    .lp__sleeve {
+      position: relative; z-index: 2;
+      width: var(--S); min-height: var(--S); max-height: calc(100dvh - 40px);
       box-sizing: border-box;
-      padding: 24px 20px 18px;
-      border-radius: 14px;
-      background: #fbf5ea;
-      border: 2px solid rgba(179, 22, 30, 0.55);
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 0 5px #fbf5ea, inset 0 0 0 6px rgba(179, 22, 30, 0.25);
-      color: #5b2a24;
+      display: flex; flex-direction: column;
+      padding: 22px 20px 16px;
+      border-radius: 3px;
+      background:
+        radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, #232026, #16141a);
+      box-shadow: 0 26px 44px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06), inset -1px 0 0 rgba(255, 255, 255, 0.05);
+      color: var(--ink);
       font-family: 'Inter', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
     }
-    .songs__x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: #b3161e; font-size: 18px; cursor: pointer; padding: 6px; line-height: 1; }
-    .songs__title { margin: 0; text-align: center; font-size: 21px; font-weight: normal; color: #b3161e; }
-    .songs__desc { margin: 6px 0 2px; text-align: center; font-size: 13px; opacity: 0.8; word-break: keep-all; }
-    .songs__count { margin: 0 0 8px; text-align: center; font-size: 12px; opacity: 0.55; min-height: 1.2em; }
+    .songs__x { position: absolute; top: 10px; right: 10px; border: 0; background: none; color: var(--ink); opacity: 0.5; font-size: 16px; cursor: pointer; padding: 6px; line-height: 1; }
+    .songs__x:hover { opacity: 0.9; }
+    .lp__brand { margin: 0; font: 700 10px/1 'Inter', sans-serif; letter-spacing: 0.32em; color: var(--red); }
+    .songs__title { margin: 8px 0 0; font: 700 24px/1.15 'Inter', 'ChosunIlboMyungjo', sans-serif; letter-spacing: -0.01em; }
+    .songs__desc { margin: 6px 0 0; font-size: 12px; line-height: 1.5; opacity: 0.6; word-break: keep-all; }
+    .lp__now {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin: 12px 0 0; padding: 8px 10px;
+      border-radius: 6px; background: rgba(224, 65, 74, 0.12);
+      font-size: 12px; line-height: 1.4; color: var(--ink);
+    }
+    .lp__now[hidden] { display: none; }
+    .lp__nowText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .lp__nowText b { color: var(--red); }
+    .lp__full { color: var(--red); text-decoration: none; white-space: nowrap; font-weight: 700; }
+    .lp__full[hidden] { display: none; }
+    .songs__count { margin: 12px 0 4px; font: 700 10px/1 'Inter', sans-serif; letter-spacing: 0.16em; opacity: 0.45; min-height: 1em; text-transform: uppercase; }
     .songs__list {
-      list-style: none; margin: 0; padding: 4px 2px;
-      flex: 1 1 auto; min-height: 90px; overflow-y: auto;
-      border-top: 1px dashed rgba(179, 22, 30, 0.3); border-bottom: 1px dashed rgba(179, 22, 30, 0.3);
+      list-style: none; margin: 0; padding: 0;
+      flex: 1 1 auto; min-height: 96px; overflow-y: auto;
+      border-top: 1px solid rgba(239, 233, 223, 0.55);
       overscroll-behavior: contain;
+      scrollbar-width: thin; scrollbar-color: rgba(239, 233, 223, 0.2) transparent;
     }
-    .songs__list > li { padding: 10px 4px; border-bottom: 1px solid rgba(150, 110, 80, 0.15); }
-    .songs__list > li:last-child { border-bottom: 0; }
-    .songs__list > li.is-msg { border: 0; padding: 24px 8px; text-align: center; font-size: 13px; opacity: 0.6; word-break: keep-all; }
-    .song__head { display: flex; gap: 8px; align-items: baseline; }
-    .song__name { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
-    .song__name b { font-weight: 700; color: #4b2a1c; }
-    .song__artist { opacity: 0.7; }
-    .song__note { margin: 4px 0 0; font: 17px/1.45 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; color: #6b3a2a; overflow-wrap: anywhere; }
-    .song__foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; font-size: 12px; }
-    .song__from { flex: 1; opacity: 0.6; }
-    .song__listen, .song__remove { font: 12px/1 'Inter', 'ChosunIlboMyungjo', serif; border-radius: 999px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
-    .song__listen { border: 1px solid rgba(179, 22, 30, 0.45); color: #b3161e; background: #fffdf8; }
-    .song__remove { border: 0; background: none; color: #8a5a4a; opacity: 0.75; padding: 6px 4px; }
-    .songs__new { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+    .songs__list > li { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+    .songs__list > li.is-msg { display: block; border: 0; padding: 26px 8px; text-align: center; font-size: 13px; opacity: 0.55; word-break: keep-all; }
+    .song__play {
+      flex: 1; min-width: 0;
+      display: grid; grid-template-columns: 26px 1fr 22px; gap: 4px 8px; align-items: start;
+      padding: 10px 2px 10px 0;
+      border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+      font: inherit;
+    }
+    .song__play:hover .song__title, .song__play:focus-visible .song__title { color: var(--red); }
+    .song__no { font: 700 11px/20px 'Inter', sans-serif; opacity: 0.4; font-variant-numeric: tabular-nums; }
+    .song__body { min-width: 0; }
+    .song__title { font-size: 15px; font-weight: 700; line-height: 20px; overflow-wrap: anywhere; transition: color .15s ease; }
+    .song__artist { font-weight: 400; opacity: 0.6; }
+    .song__note { display: block; margin-top: 2px; font: 16px/1.4 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; color: #d9c3ae; overflow-wrap: anywhere; }
+    .song__from { display: block; margin-top: 3px; font-size: 11px; opacity: 0.5; }
+    .song__icon { font-size: 11px; line-height: 20px; text-align: center; color: var(--red); opacity: 0; transition: opacity .15s ease; }
+    .song__play:hover .song__icon, .is-current .song__icon { opacity: 1; }
+    .is-current .song__no { color: var(--red); opacity: 1; }
+    .is-current .song__title { color: var(--red); }
+    .song__remove { flex: none; align-self: center; border: 0; background: none; padding: 6px 2px 6px 6px; color: var(--ink); opacity: 0.4; font: 11px/1 'Inter', 'ChosunIlboMyungjo', serif; cursor: pointer; }
+    .song__remove:hover { opacity: 0.8; }
+    .songs__new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 12px; }
     .songs__in {
-      min-width: 0; box-sizing: border-box; padding: 10px 12px;
-      border: 1px solid rgba(179, 22, 30, 0.35); border-radius: 9px;
-      background: #fffdf8; color: #5b2a24; outline: none;
-      font: 15px 'Inter', 'ChosunIlboMyungjo', serif;
+      min-width: 0; box-sizing: border-box; padding: 9px 10px;
+      border: 1px solid rgba(239, 233, 223, 0.16); border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05); color: var(--ink); outline: none;
+      font: 14px 'Inter', 'ChosunIlboMyungjo', serif;
     }
-    .songs__in--note { grid-column: 1 / -1; font-family: 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; font-size: 17px; }
-    .songs__in:focus { border-color: #b3161e; box-shadow: 0 0 0 3px rgba(179, 22, 30, 0.12); }
-    .songs__err { grid-column: 1 / -1; margin: 0; min-height: 1.2em; font-size: 12px; color: #b3161e; text-align: center; }
+    .songs__in--note { grid-column: 1 / 3; font-family: 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; font-size: 16px; }
+    .songs__in::placeholder { color: rgba(239, 233, 223, 0.38); }
+    .songs__in:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(224, 65, 74, 0.2); }
+    .songs__new .songs__in:nth-child(2) { grid-column: 2 / 4; }
+    .songs__err { grid-column: 1 / -1; margin: 0; min-height: 1.1em; font-size: 11px; color: var(--red); }
     .songs__go {
-      grid-column: 1 / -1; justify-self: center;
-      padding: 10px 26px; border: 0; border-radius: 999px; cursor: pointer;
-      background: linear-gradient(#cf2a2f, #a3141b); color: #fff6ea;
-      font: 15px/1 'Inter', 'ChosunIlboMyungjo', serif;
-      box-shadow: 0 4px 14px rgba(179, 22, 30, 0.3);
+      padding: 0 14px; border: 0; border-radius: 6px; cursor: pointer;
+      background: #c8232c; color: #fff;
+      font: 700 13px/1 'Inter', 'ChosunIlboMyungjo', sans-serif; white-space: nowrap;
     }
     .songs__go:disabled { opacity: 0.6; cursor: default; }
-    @media (max-width: 420px) { .songs__new { grid-template-columns: 1fr; } }
+
+    /* LP 판: 자켓 뒤에 반쯤 숨어 있다가, 노래를 틀면 옆으로 미끄러져 나와 돎 */
+    .lp__disc {
+      position: absolute; z-index: 1;
+      top: calc((var(--S) - var(--D)) / 2);
+      left: calc(var(--S) - var(--D) * 0.62);
+      width: var(--D); height: var(--D);
+      transition: transform .9s cubic-bezier(.2, .8, .2, 1);
+    }
+    .lp.is-out .lp__disc { transform: translateX(calc(var(--D) * 0.24)); }
+    .lp__record {
+      position: absolute; inset: 0;
+      border: 0; padding: 0; border-radius: 50%; cursor: pointer;
+      background:
+        radial-gradient(circle, transparent 0 34%, rgba(0, 0, 0, 0.6) 34.4% 35.4%, transparent 35.8%),
+        radial-gradient(circle, transparent 0 96.5%, #3a3a3e 97% 100%),
+        repeating-radial-gradient(circle, #141416 0 1.1px, #24242a 1.5px 2.1px, #0e0e10 2.5px 3.2px),
+        #111;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 60px rgba(224, 65, 74, 0.08);
+      animation: lp-spin 1.8s linear infinite;
+      animation-play-state: paused;
+    }
+    .lp.is-playing .lp__record { animation-play-state: running; }
+    @keyframes lp-spin { to { transform: rotate(360deg); } }
+    /* 빛 반사는 돌지 않음 */
+    .lp__disc::after {
+      content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+      background: conic-gradient(from 210deg, transparent 0 6%, rgba(255, 255, 255, 0.16) 11%, transparent 17% 50%, rgba(255, 255, 255, 0.1) 59%, transparent 66%);
+      -webkit-mask: radial-gradient(circle, transparent 0 34%, #000 35%);
+      mask: radial-gradient(circle, transparent 0 34%, #000 35%);
+    }
+    .lp__label {
+      position: absolute; top: 50%; left: 50%;
+      width: 34%; height: 34%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle, #c8232c 0 60%, #a81a22 61% 62%, #c8232c 63%);
+      display: grid; place-items: center;
+    }
+    .lp__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
+    .lp__art.is-on { opacity: 1; }
+    .lp__labelText {
+      position: relative; max-width: 74%;
+      color: #fff3ea; text-align: center;
+      font: 700 calc(var(--D) * 0.026)/1.2 'Inter', 'ChosunIlboMyungjo', sans-serif; letter-spacing: 0.04em;
+      overflow-wrap: anywhere;
+      transform: translateY(calc(var(--D) * -0.06));
+    }
+    .lp__art.is-on + .lp__labelText { opacity: 0; }
+    .lp__hole {
+      position: absolute; top: 50%; left: 50%;
+      width: 3.2%; height: 3.2%; transform: translate(-50%, -50%);
+      border-radius: 50%; background: #d9d6d0; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .lp__record:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: 4px; }
+
+    /* 좁은 화면: 판이 자켓 위로 빼꼼 */
+    @media (max-width: 640px) {
+      .songs { padding: 12px; align-items: end; }
+      .lp {
+        --S: min(440px, calc(100vw - 24px));
+        --D: min(calc(var(--S) * 0.78), 300px);
+        width: var(--S);
+        flex-direction: column;
+        padding-top: calc(var(--D) * 0.36);
+      }
+      .lp__sleeve { min-height: 0; max-height: calc(100dvh - 24px - var(--D) * 0.36); padding: 18px 16px 14px; }
+      .lp__disc { top: 0; left: calc((var(--S) - var(--D)) / 2); }
+      .lp.is-out .lp__disc { transform: translateY(calc(var(--D) * -0.1)); }
+      .songs__title { font-size: 20px; }
+      .songs__new { grid-template-columns: 1fr auto; }
+      .songs__new .songs__in:nth-child(1), .songs__new .songs__in:nth-child(2) { grid-column: 1 / -1; }
+      .songs__in--note { grid-column: 1 / 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lp__record { animation-duration: 6s; }
+      .lp__disc { transition: none; }
+    }
 
     /* ── 걱정 쪽지 ── */
     .worry {
@@ -1046,18 +1157,28 @@
       </div>
     </div>
     <form class="songs" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="songs-title">
-      <div class="songs__card">
-        <button class="songs__x" type="button" data-i18n-attr="aria-label=songs.close">✕</button>
-        <h2 id="songs-title" class="songs__title"><span aria-hidden="true">♪ </span><span data-i18n="songs.title">음악 우체통</span></h2>
-        <p class="songs__desc" data-i18n="songs.desc">연말에 함께 듣고 싶은 노래를 서로 추천해 주세요</p>
-        <p class="songs__count"></p>
-        <ul class="songs__list" aria-live="polite"></ul>
-        <div class="songs__new">
-          <input class="songs__in" name="title" type="text" maxlength="60" required autocomplete="off" spellcheck="false" data-i18n-attr="placeholder=songs.songTitle, aria-label=songs.songTitle" />
-          <input class="songs__in" name="artist" type="text" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder=songs.artist, aria-label=songs.artist" />
-          <input class="songs__in songs__in--note" name="note" type="text" maxlength="80" autocomplete="off" data-i18n-attr="placeholder=songs.note, aria-label=songs.note" />
-          <p class="songs__err" role="alert"></p>
-          <button class="songs__go" type="submit" data-i18n="songs.go">✉ 추천하기</button>
+      <div class="lp">
+        <div class="lp__disc">
+          <button class="lp__record" type="button" data-i18n-attr="aria-label=songs.record, title=songs.record">
+            <span class="lp__label"><img class="lp__art" alt="" /><span class="lp__labelText">December Club</span></span>
+            <span class="lp__hole"></span>
+          </button>
+        </div>
+        <div class="lp__sleeve">
+          <button class="songs__x" type="button" data-i18n-attr="aria-label=songs.close">✕</button>
+          <p class="lp__brand">DECEMBER CLUB RECORDS</p>
+          <h2 id="songs-title" class="songs__title" data-i18n="songs.title">음악 우체통</h2>
+          <p class="songs__desc" data-i18n="songs.desc">연말에 함께 듣고 싶은 노래를 서로 추천해 주세요</p>
+          <p class="lp__now" hidden aria-live="polite"><span class="lp__nowText"></span><a class="lp__full" target="_blank" rel="noopener noreferrer" data-i18n="songs.full">전곡 듣기 ↗</a></p>
+          <p class="songs__count"></p>
+          <ul class="songs__list"></ul>
+          <div class="songs__new">
+            <input class="songs__in" name="title" type="text" maxlength="60" required autocomplete="off" spellcheck="false" data-i18n-attr="placeholder=songs.songTitle, aria-label=songs.songTitle" />
+            <input class="songs__in" name="artist" type="text" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder=songs.artist, aria-label=songs.artist" />
+            <input class="songs__in songs__in--note" name="note" type="text" maxlength="80" autocomplete="off" data-i18n-attr="placeholder=songs.note, aria-label=songs.note" />
+            <button class="songs__go" type="submit" data-i18n="songs.go">✉ 추천하기</button>
+            <p class="songs__err" role="alert"></p>
+          </div>
         </div>
       </div>
     </form>

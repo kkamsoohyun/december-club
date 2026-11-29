@@ -142,6 +142,49 @@ record.addEventListener('click', () => {
   else if (songs[0]) play(songs[0]);
 });
 
+/* ───────── 창 뒤로 내리는 눈 (열려 있는 동안만) ───────── */
+const snow = (() => {
+  const cv = form.querySelector('.songs__snow');
+  const g = cv.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flakes = [], raf = 0, last = 0, w = 0, h = 0, dpr = 1;
+  const make = (anyY) => {
+    const z = Math.random();                                  // 0 = 멀리(작고 느림) … 1 = 가까이
+    return {
+      x: Math.random() * w, y: anyY ? Math.random() * h : -10,
+      r: 0.8 + z * 2.6, vy: 18 + z * 46, sway: 10 + z * 22,
+      ph: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 0.8, a: 0.35 + z * 0.55,
+    };
+  };
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    w = cv.clientWidth; h = cv.clientHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const n = Math.round(Math.min(220, (w * h) / 6500) * (calm ? 0.4 : 1));
+    flakes = Array.from({ length: n }, () => make(true));
+  };
+  const frame = (ts) => {
+    const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
+    last = ts;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.vy * dt * (calm ? 0.3 : 1);
+      f.ph += f.sp * dt;
+      if (f.y > h + 10) Object.assign(f, make(false));
+      const x = f.x + Math.sin(f.ph) * f.sway;
+      g.globalAlpha = f.a;
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(x, f.y, f.r, 0, Math.PI * 2); g.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  return {
+    start() { if (raf) return; resize(); last = 0; raf = requestAnimationFrame(frame); addEventListener('resize', resize); },
+    stop() { cancelAnimationFrame(raf); raf = 0; removeEventListener('resize', resize); g.clearRect(0, 0, cv.width, cv.height); },
+  };
+})();
+
 /* ───────── 목록 ───────── */
 const msg = (key) => el('li', 'is-msg', t(key));
 
@@ -207,12 +250,14 @@ export function open(done) {
   for (const f of Object.values(fields)) f.value = '';
   go.disabled = false;
   form.hidden = false;
+  snow.start();
   load();
   window.Sound?.swish?.(0.4);
 }
 export function close() {
   if (!isOpen()) return;
   stop();
+  snow.stop();
   form.hidden = true;
   onClose?.();
   onClose = null;

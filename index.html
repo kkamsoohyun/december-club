@@ -38,15 +38,27 @@
       unicode-range: U+0021-007E, U+00A0-00FF, U+2010-2027, U+2030-205E, U+20AC, U+2122, U+2190-2193;
     }
     @font-face {
-      font-family: 'GeuriunXKukhanbakTture';
-      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@x-7/x/GriunXHangeulDDURAE-Regular.woff2') format('woff2');
+      font-family: 'KkakdugiDrafting';
+      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611121616@kkakdugidrafting-extralight/kkakdugidrafting-extralight/KkakdugiDrafting-ExtraLight.woff2') format('woff2');
+      font-weight: 200;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'KkakdugiDrafting';
+      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611121616@kkakdugidrafting-extralight/kkakdugidrafting-extralight/KkakdugiDrafting-Light.woff2') format('woff2');
+      font-weight: 300;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'KkakdugiDrafting';
+      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611121616@kkakdugidrafting-extralight/kkakdugidrafting-extralight/KkakdugiDrafting-Regular.woff2') format('woff2');
       font-weight: 400;
       font-display: swap;
     }
     @font-face {
-      font-family: 'ChosunIlboMyungjo';
-      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff');
-      font-weight: normal;
+      font-family: 'KkakdugiDrafting';
+      src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611121616@kkakdugidrafting-extralight/kkakdugidrafting-extralight/KkakdugiDrafting-Bold.woff2') format('woff2');
+      font-weight: 700;
       font-display: swap;
     }
 
@@ -66,6 +78,7 @@
 
     body {
       overflow: hidden;
+      font-family: 'Inter', 'KkakdugiDrafting', sans-serif;
       background-color: var(--navy);
       background-image: radial-gradient(
         ellipse 75% 70% at 50% 50%,
@@ -172,7 +185,7 @@
       bottom: max(20px, env(safe-area-inset-bottom));
       z-index: 4;
       transform: translateX(-50%);
-      font: 13px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 13px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       letter-spacing: 0.04em;
       color: rgba(233, 220, 192, 0.7);
       white-space: nowrap;
@@ -235,7 +248,7 @@
       border: 1px solid rgba(233, 220, 192, 0.45);
       background: rgba(0, 20, 70, 0.35);
       color: var(--cream);
-      font: 18px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 18px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
@@ -259,7 +272,7 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: rgba(233, 220, 192, 0.5);
-      font: 12px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 12px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       letter-spacing: 0.08em;
       cursor: pointer;
     }
@@ -285,7 +298,7 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: #fff3dc;
-      font: 15px/1 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 15px/1 'Inter', 'KkakdugiDrafting', serif;
       letter-spacing: 0.02em;
       white-space: nowrap;
       cursor: pointer;
@@ -311,7 +324,7 @@
       background: rgba(0, 20, 70, 0.35);
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       color: var(--cream);
-      font: 13px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 13px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       cursor: pointer;
       opacity: 0; pointer-events: none;
       transition: opacity .8s ease, background .2s ease;
@@ -343,7 +356,7 @@
         #fbf5ea;
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
       color: #4b2a1c;
-      font-family: 'Inter', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .mine__x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: #a0442f; font-size: 18px; cursor: pointer; padding: 6px; line-height: 1; }
     .mine__title { margin: 0; text-align: center; font-size: 21px; font-weight: normal; color: #a0442f; }
@@ -351,7 +364,7 @@
     .mine__body { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 0 4px; border-top: 1px dashed rgba(160, 68, 47, 0.3); scrollbar-width: thin; scrollbar-color: rgba(160, 68, 47, 0.35) transparent; }
     .mine__msg { margin: 0; padding: 36px 8px; text-align: center; font-size: 13px; opacity: 0.6; word-break: keep-all; }
     .mine__tree { padding: 14px 0 4px; }
-    .mine__treeName { margin: 0 0 6px; font: 700 13px/1.2 'Inter', 'ChosunIlboMyungjo', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #a0442f; }
+    .mine__treeName { margin: 0 0 6px; font: 700 13px/1.2 'Inter', 'KkakdugiDrafting', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #a0442f; }
     .mine__tree[data-tree="Family"] .mine__treeName { color: #c2453f; }
     .mine__tree[data-tree="Growth"] .mine__treeName { color: #3f8a52; }
     .mine__tree[data-tree="Feeling"] .mine__treeName { color: #c0508a; }
@@ -363,12 +376,12 @@
     .mine__cat { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(75, 42, 28, 0.3); }
     .mine__date { margin-left: auto; }
     .mine__q { margin: 6px 0 4px; font-size: 14px; line-height: 1.5; font-weight: 700; word-break: keep-all; }
-    .mine__a { margin: 0; font: 19px/1.55 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; color: #5b3424; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .mine__a { margin: 0; font: 19px/1.55 'Inter', 'KkakdugiDrafting', serif; color: #5b3424; white-space: pre-wrap; overflow-wrap: anywhere; }
     .mine__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
     .mine__actions button {
       padding: 10px 20px; border-radius: 999px; cursor: pointer;
       border: 1px solid rgba(160, 68, 47, 0.5); background: transparent; color: #a0442f;
-      font: 14px/1 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 14px/1 'Inter', 'KkakdugiDrafting', serif;
     }
     .mine__actions button[hidden] { display: none; }
     .mine__actions .mine__share, .mine__actions .mine__join {
@@ -392,6 +405,7 @@
       --line: rgba(239, 233, 223, 0.12);
     }
     .songs[hidden] { display: none; }
+    .songs__snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .lp {
       --S: min(440px, calc(100vw - 230px), calc(100dvh - 40px));   /* 자켓 한 변 */
       --D: calc(var(--S) * 0.94);                                   /* 판 지름 */
@@ -411,12 +425,12 @@
         linear-gradient(135deg, #232026, #16141a);
       box-shadow: 0 26px 44px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06), inset -1px 0 0 rgba(255, 255, 255, 0.05);
       color: var(--ink);
-      font-family: 'Inter', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .songs__x { position: absolute; top: 10px; right: 10px; border: 0; background: none; color: var(--ink); opacity: 0.5; font-size: 16px; cursor: pointer; padding: 6px; line-height: 1; }
     .songs__x:hover { opacity: 0.9; }
     .lp__brand { margin: 0; font: 700 10px/1 'Inter', sans-serif; letter-spacing: 0.32em; color: var(--red); }
-    .songs__title { margin: 8px 0 0; font: 700 24px/1.15 'Inter', 'ChosunIlboMyungjo', sans-serif; letter-spacing: -0.01em; }
+    .songs__title { margin: 8px 0 0; font: 700 24px/1.15 'Inter', 'KkakdugiDrafting', sans-serif; letter-spacing: -0.01em; }
     .songs__desc { margin: 6px 0 0; font-size: 12px; line-height: 1.5; opacity: 0.6; word-break: keep-all; }
     .lp__now {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -429,7 +443,7 @@
     .lp__nowText b { color: var(--red); }
     .lp__full { color: var(--red); text-decoration: none; white-space: nowrap; font-weight: 700; }
     .lp__full[hidden] { display: none; }
-    .songs__count { margin: 12px 0 4px; font: 700 10px/1 'Inter', sans-serif; letter-spacing: 0.16em; opacity: 0.45; min-height: 1em; text-transform: uppercase; }
+    .songs__count { margin: 12px 0 4px; font: 700 10px/1 'Inter', 'KkakdugiDrafting', sans-serif; letter-spacing: 0.16em; opacity: 0.45; min-height: 1em; text-transform: uppercase; }
     .songs__list {
       list-style: none; margin: 0; padding: 0;
       flex: 1 1 auto; min-height: 96px; overflow-y: auto;
@@ -451,30 +465,31 @@
     .song__body { min-width: 0; }
     .song__title { font-size: 15px; font-weight: 700; line-height: 20px; overflow-wrap: anywhere; transition: color .15s ease; }
     .song__artist { font-weight: 400; opacity: 0.6; }
-    .song__note { display: block; margin-top: 2px; font: 16px/1.4 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; color: #d9c3ae; overflow-wrap: anywhere; }
+    .song__note { display: block; margin-top: 2px; font: 16px/1.4 'Inter', 'KkakdugiDrafting', serif; color: #d9c3ae; overflow-wrap: anywhere; }
     .song__from { display: block; margin-top: 3px; font-size: 11px; opacity: 0.5; }
     .song__icon { font-size: 11px; line-height: 20px; text-align: center; color: var(--red); opacity: 0; transition: opacity .15s ease; }
     .song__play:hover .song__icon, .is-current .song__icon { opacity: 1; }
     .is-current .song__no { color: var(--red); opacity: 1; }
     .is-current .song__title { color: var(--red); }
-    .song__remove { flex: none; align-self: center; border: 0; background: none; padding: 6px 2px 6px 6px; color: var(--ink); opacity: 0.4; font: 11px/1 'Inter', 'ChosunIlboMyungjo', serif; cursor: pointer; }
+    .song__remove { flex: none; align-self: center; border: 0; background: none; padding: 6px 2px 6px 6px; color: var(--ink); opacity: 0.4; font: 11px/1 'Inter', 'KkakdugiDrafting', serif; cursor: pointer; }
     .song__remove:hover { opacity: 0.8; }
     .songs__new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 12px; }
     .songs__in {
       min-width: 0; box-sizing: border-box; padding: 9px 10px;
       border: 1px solid rgba(239, 233, 223, 0.16); border-radius: 6px;
       background: rgba(255, 255, 255, 0.05); color: var(--ink); outline: none;
-      font: 14px 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 14px 'Inter', 'KkakdugiDrafting', serif;
     }
-    .songs__in--note { grid-column: 1 / 3; font-family: 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif; font-size: 16px; }
+    .songs__in--note { grid-column: 1 / 3; font-family: 'Inter', 'KkakdugiDrafting', serif; font-size: 16px; }
     .songs__in::placeholder { color: rgba(239, 233, 223, 0.38); }
+    .songs__in--note::placeholder { font-size: 14px; }
     .songs__in:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(224, 65, 74, 0.2); }
     .songs__new .songs__in:nth-child(2) { grid-column: 2 / 4; }
     .songs__err { grid-column: 1 / -1; margin: 0; min-height: 1.1em; font-size: 11px; color: var(--red); }
     .songs__go {
       padding: 0 14px; border: 0; border-radius: 6px; cursor: pointer;
       background: #c8232c; color: #fff;
-      font: 700 13px/1 'Inter', 'ChosunIlboMyungjo', sans-serif; white-space: nowrap;
+      font: 700 13px/1 'Inter', 'KkakdugiDrafting', sans-serif; white-space: nowrap;
     }
     .songs__go:disabled { opacity: 0.6; cursor: default; }
 
@@ -521,7 +536,7 @@
     .lp__labelText {
       position: relative; max-width: 74%;
       color: #fff3ea; text-align: center;
-      font: 700 calc(var(--D) * 0.026)/1.2 'Inter', 'ChosunIlboMyungjo', sans-serif; letter-spacing: 0.04em;
+      font: 700 calc(var(--D) * 0.026)/1.2 'Inter', 'KkakdugiDrafting', sans-serif; letter-spacing: 0.04em;
       overflow-wrap: anywhere;
       transform: translateY(calc(var(--D) * -0.06));
     }
@@ -549,7 +564,8 @@
       .songs__title { font-size: 20px; }
       .songs__new { grid-template-columns: 1fr auto; }
       .songs__new .songs__in:nth-child(1), .songs__new .songs__in:nth-child(2) { grid-column: 1 / -1; }
-      .songs__in--note { grid-column: 1 / 2; }
+      .songs__in--note { grid-column: 1 / -1; }
+      .songs__go { grid-column: 1 / -1; padding: 11px 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .lp__record { animation-duration: 6s; }
@@ -576,7 +592,7 @@
       transform: rotate(-1.2deg);
       color: #4b2a1c;
       text-align: center;
-      font-family: 'Inter', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .worry__title { margin: 0 0 14px; font-size: 18px; font-weight: normal; color: #b4472e; word-break: keep-all; }
     .worry__text {
@@ -584,12 +600,12 @@
       padding: 6px 4px;
       border: 0; background: transparent; outline: none;
       color: #4b2a1c;
-      font: 20px/32px 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif;
+      font: 20px/32px 'Inter', 'KkakdugiDrafting', serif;
     }
     .worry__text::placeholder { color: rgba(75, 42, 28, 0.38); }
     .worry__note { margin: 10px 0 14px; font-size: 12px; opacity: 0.65; word-break: keep-all; }
     .worry__actions { display: flex; gap: 8px; justify-content: center; }
-    .worry__actions button { padding: 10px 20px; border-radius: 999px; cursor: pointer; font: 15px/1 'Inter', 'ChosunIlboMyungjo', serif; }
+    .worry__actions button { padding: 10px 20px; border-radius: 999px; cursor: pointer; font: 15px/1 'Inter', 'KkakdugiDrafting', serif; }
     .worry__go { border: 0; background: linear-gradient(#e2672f, #b8361f); color: #fff6ea; box-shadow: 0 4px 14px rgba(200, 70, 30, 0.35); }
     .worry__cancel { border: 1px solid rgba(180, 71, 46, 0.45); background: transparent; color: #b4472e; }
     .worry-toast {
@@ -597,7 +613,7 @@
       transform: translate(-50%, 8px);
       margin: 0; padding: 0 16px;
       color: #ffe2b8;
-      font: 20px/1.5 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif;
+      font: 20px/1.5 'Inter', 'KkakdugiDrafting', serif;
       text-align: center; text-shadow: 0 0 18px rgba(255, 140, 60, 0.8), 0 1px 3px rgba(0, 0, 0, 0.6);
       opacity: 0; pointer-events: none;
       transition: opacity 1s ease, transform 1s ease;
@@ -633,7 +649,7 @@
       padding: 2px 6px;
       border: 1px solid rgba(255, 243, 220, 0.5);
       border-radius: 4px;
-      font: 11px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 11px/1 'Inter', 'KkakdugiDrafting', sans-serif;
     }
     @media (pointer: coarse) { .nearby kbd { display: none; } }
 
@@ -650,7 +666,7 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: #fff3dc;
-      font: 14px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 14px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       letter-spacing: 0.06em;
       opacity: 0;
       transition: opacity .8s ease;
@@ -682,7 +698,7 @@
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
       text-align: center;
       color: #5b2a24;
-      font-family: 'Inter', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .nick__title { margin: 0 0 8px; font-size: 20px; font-weight: normal; color: #c2453f; }
     .nick__desc { margin: 0 0 18px; font-size: 13px; line-height: 1.6; opacity: 0.8; word-break: keep-all; }
@@ -693,7 +709,7 @@
       border-radius: 10px;
       background: #fffdf8;
       color: #5b2a24;
-      font: 20px 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', serif;
+      font: 20px 'Inter', 'KkakdugiDrafting', serif;
       text-align: center;
       outline: none;
     }
@@ -702,7 +718,7 @@
     .nick__actions { display: flex; gap: 8px; justify-content: center; }
     .nick__actions button {
       padding: 10px 22px; border-radius: 999px; cursor: pointer;
-      font: 15px/1 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 15px/1 'Inter', 'KkakdugiDrafting', serif;
     }
     .nick__go { border: 0; background: #c2453f; color: #fff6ea; }
     .nick__go:disabled { opacity: 0.6; cursor: default; }
@@ -723,14 +739,14 @@
       transform: translate(-50%, 8px);
       text-align: center;
       color: #fff3dc;
-      font: 30px/1.3 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 30px/1.3 'Inter', 'KkakdugiDrafting', sans-serif;
       text-shadow: 0 0 22px rgba(255, 190, 110, 0.55);
       opacity: 0;
       pointer-events: none;
       transition: opacity 1s ease, transform 1s ease;
       white-space: nowrap;
     }
-    .welcome small { display: block; font: 14px/1.6 'Inter', 'ChosunIlboMyungjo', serif; letter-spacing: 0.04em; opacity: 0.85; }
+    .welcome small { display: block; font: 14px/1.6 'Inter', 'KkakdugiDrafting', serif; letter-spacing: 0.04em; opacity: 0.85; }
     /* 새해까지 남은 날 — 올 풀린 천 조각 위 빨간 십자수 (js/stitch.js 가 canvas 로 그림) + 뒤로 은은한 붉은 빛 */
     .welcome__dday {
       display: block;
@@ -766,7 +782,7 @@
       justify-content: center;
       gap: 18px;
       padding: 16px;
-      font-family: 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .letter-modal[hidden] { display: none; }
     .letter-modal__backdrop {
@@ -790,7 +806,7 @@
       border: 1px solid rgba(255, 255, 255, 0.4);
       background: rgba(0, 20, 70, 0.4);
       color: #fff;
-      font: 22px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 22px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       cursor: pointer;
     }
 
@@ -854,7 +870,7 @@
       letter-spacing: 0.08em;
       color: var(--paper-red);
     }
-    .letter__tag .js-tree { font-family: 'Inter', 'ChosunIlboMyungjo', sans-serif; font-style: normal; letter-spacing: 0.04em; }
+    .letter__tag .js-tree { font-family: 'Inter', 'KkakdugiDrafting', sans-serif; font-style: normal; letter-spacing: 0.04em; }
     .letter__q {
       position: absolute;
       left: 15%;
@@ -907,7 +923,7 @@
         repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.05em - 1px), rgba(194, 69, 63, 0.28) calc(2.05em - 1px), rgba(194, 69, 63, 0.28) 2.05em);
       background-attachment: local;
       color: var(--paper-ink);
-      font: 4.4cqw/2.05em 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font: 4.4cqw/2.05em 'Inter', 'KkakdugiDrafting', serif;
       text-align: left;
       word-break: keep-all;
       white-space: pre-wrap;
@@ -1020,7 +1036,7 @@
       border: 1px solid rgba(255, 243, 220, 0.55);
       background: rgba(0, 20, 70, 0.45);
       color: #fff3dc;
-      font: 15px/1 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 15px/1 'Inter', 'KkakdugiDrafting', serif;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -1042,7 +1058,7 @@
       border: 1px solid rgba(194, 69, 63, 0.4);
       background: transparent;
       color: var(--paper-red);
-      font: 13px/1 'Inter', 'ChosunIlboMyungjo', sans-serif;
+      font: 13px/1 'Inter', 'KkakdugiDrafting', sans-serif;
       cursor: pointer;
     }
     .like.is-on { background: #c2453f; border-color: #c2453f; color: #fff6ea; }
@@ -1076,13 +1092,13 @@
       background: #fbf5ea;
       color: var(--paper-ink);
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-      font-family: 'Inter', 'GeuriunXKukhanbakTture', 'ChosunIlboMyungjo', 'Nanum Myeongjo', 'AppleMyungjo', serif;
+      font-family: 'Inter', 'KkakdugiDrafting', serif;
     }
     .answers__q { margin: 0 0 12px; color: var(--paper-red); font-size: 16px; line-height: 1.55; text-align: center; word-break: keep-all; }
     .answers__list { list-style: none; margin: 0; padding: 0 4px; overflow-y: auto; flex: 1; }
     .answers__list li { padding: 12px 2px; border-top: 1px dashed rgba(194, 69, 63, 0.35); }
     .answers__list p { margin: 0; font-size: 15px; line-height: 1.7; white-space: pre-wrap; word-break: keep-all; }
-    .answers__list small { display: block; margin-top: 6px; text-align: right; color: var(--paper-red); font: 13px 'Inter', 'ChosunIlboMyungjo', sans-serif; }
+    .answers__list small { display: block; margin-top: 6px; text-align: right; color: var(--paper-red); font: 13px 'Inter', 'KkakdugiDrafting', sans-serif; }
     .answers__close {
       align-self: center;
       margin-top: 12px;
@@ -1091,7 +1107,7 @@
       border: 1px solid var(--paper-red);
       background: transparent;
       color: var(--paper-red);
-      font: 14px 'Inter', 'ChosunIlboMyungjo', serif;
+      font: 14px 'Inter', 'KkakdugiDrafting', serif;
       cursor: pointer;
     }
 
@@ -1157,6 +1173,7 @@
       </div>
     </div>
     <form class="songs" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="songs-title">
+      <canvas class="songs__snow" aria-hidden="true"></canvas>
       <div class="lp">
         <div class="lp__disc">
           <button class="lp__record" type="button" data-i18n-attr="aria-label=songs.record, title=songs.record">

@@ -13,10 +13,14 @@ import { cardImages, treeLabel } from './cards.js';
 import { crossStitch } from './stitch.js';
 import { t as say } from './i18n.js';
 
-// 표지판·이름표 같은 글씨를 그리기 전에 영문 글꼴(Inter)을 먼저 받아 둠 (최대 2.5초)
+// 표지판·이름표 같은 글씨를 그리기 전에 영문(Inter)·한글(깍두기 제도체) 글꼴을 먼저 받아 둠 (최대 2.5초)
 if (document.fonts) {
   await Promise.race([
-    document.fonts.load('64px Inter', 'December Club').catch(() => {}),
+    Promise.all([
+      document.fonts.load('64px Inter', 'December Club'),
+      document.fonts.load('64px KkakdugiDrafting', '가'),
+      document.fonts.load('bold 64px KkakdugiDrafting', '가'),
+    ]).catch(() => {}),
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 }
@@ -567,9 +571,9 @@ function makeMailbox() {
   x.fillStyle = '#f1e4c6'; x.beginPath(); x.roundRect(6, 6, 244, 164, 22); x.fill();
   x.strokeStyle = '#8a1016'; x.lineWidth = 6; x.beginPath(); x.roundRect(16, 16, 224, 144, 16); x.stroke();
   x.fillStyle = '#9d121a'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = 'bold 54px Inter, ChosunIlboMyungjo, sans-serif';
+  x.font = 'bold 54px Inter, KkakdugiDrafting, sans-serif';
   x.fillText('MUSIC', 128, 74, 210);
-  x.font = '24px Inter, ChosunIlboMyungjo, sans-serif';
+  x.font = '24px Inter, KkakdugiDrafting, sans-serif';
   x.fillText('♪  song requests  ♪', 128, 124, 224);
   const plateTex = new THREE.CanvasTexture(c);
   plateTex.colorSpace = THREE.SRGBColorSpace;
@@ -630,7 +634,7 @@ function labelSprite(text, color) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 160;
   const g = c.getContext('2d');
-  g.font = '84px Inter, ChosunIlboMyungjo, sans-serif';
+  g.font = '84px Inter, KkakdugiDrafting, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = color; g.shadowBlur = 28;
   g.fillStyle = '#fff6e4';
@@ -1655,7 +1659,7 @@ function makeNameTag(root) {
     set(text) {
       const g = c.getContext('2d');
       g.clearRect(0, 0, c.width, c.height);
-      g.font = '46px Inter, ChosunIlboMyungjo, sans-serif';
+      g.font = '46px Inter, KkakdugiDrafting, sans-serif';
       const w = Math.min(c.width - 8, g.measureText(text).width + 56);
       const x = (c.width - w) / 2, y = 30, h = 68;
       g.fillStyle = 'rgba(0, 20, 70, 0.55)';
@@ -1875,7 +1879,7 @@ const puffs = (() => {
 /* ───────── 트리에 걸린 편지 카드 ───────── */
 const ornaments = [];          // { group, card, tree, phase, born }
 const fontReady = Promise.race([
-  document.fonts ? Promise.all([document.fonts.load('20px GeuriunXKukhanbakTture'), document.fonts.load('20px Inter')]).catch(() => {}) : null,
+  document.fonts ? Promise.all([document.fonts.load('20px KkakdugiDrafting'), document.fonts.load('20px Inter')]).catch(() => {}) : null,
   new Promise((res) => setTimeout(res, 2000)),
 ]);
 
@@ -1909,68 +1913,68 @@ async function ornamentTextures(card) {
       if (card.tree === 'Feeling') {
         // 양말 카드: 접단에 트리 이름, 다리·발에 답변
         const cx = W * 0.6;
-        g.font = '16px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '16px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(treeLabel(card.tree), W * 0.66, H * 0.17);
-        g.font = '10px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '10px Inter, KkakdugiDrafting, serif';
         g.fillText(letters.tr(card.category), W * 0.66, H * 0.22);
         g.fillStyle = '#5b2a24';
-        g.font = '14px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '14px Inter, KkakdugiDrafting, serif';
         const lines = wrapLines(g, card.answer, W * 0.48, 6);
         lines.forEach((l, i) => g.fillText(l, cx, H * 0.36 + i * 19));
         g.fillStyle = '#c2453f';
-        g.font = '11px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '11px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(`From. ${club.memberName(card.member)}`, W * 0.48, H * 0.8);
       } else if (card.tree === 'Wish') {
         // 별 카드: 가운데에 트리 이름·답변
-        g.font = '15px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '15px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(treeLabel(card.tree), W / 2, H * 0.28);
-        g.font = '10px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '10px Inter, KkakdugiDrafting, serif';
         g.fillText(letters.tr(card.category), W / 2, H * 0.34);
         g.fillStyle = '#5b2a24';
-        g.font = '13px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '13px Inter, KkakdugiDrafting, serif';
         const lines = wrapLines(g, card.answer, W * 0.56, 4);
         lines.forEach((l, i) => g.fillText(l, W / 2, H * 0.45 + i * 18));
         g.fillStyle = '#c2453f';
-        g.font = '10px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '10px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(`From. ${club.memberName(card.member)}`, W / 2, H * 0.74);
       } else if (card.tree === 'Growth') {
         // 진저브레드 편지지: 머리에 트리 이름, 팔·몸통에 답변
         g.fillStyle = '#c2453f';
-        g.font = '16px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '16px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(treeLabel(card.tree), W / 2, H * 0.15);
-        g.font = '11px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '11px Inter, KkakdugiDrafting, serif';
         g.fillText(letters.tr(card.category), W / 2, H * 0.21);
         g.fillStyle = '#5b2a24';
-        g.font = '14px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '14px Inter, KkakdugiDrafting, serif';
         const lines = wrapLines(g, card.answer, W * 0.62, 4);
         lines.forEach((l, i) => g.fillText(l, W / 2, H * 0.44 + i * 19));
         g.fillStyle = '#c2453f';
-        g.font = '11px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '11px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(`From. ${club.memberName(card.member)}`, W / 2, H * 0.73);
       } else if (house) {
         // 지붕(민무늬)에 트리 이름, 몸통에 답변
-        g.font = '16px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '16px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(treeLabel(card.tree), W / 2, H * 0.31);
-        g.font = '11px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '11px Inter, KkakdugiDrafting, serif';
         g.fillText(letters.tr(card.category), W / 2, H * 0.4);
         g.fillStyle = '#5b2a24';
-        g.font = '14px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '14px Inter, KkakdugiDrafting, serif';
         const lines = wrapLines(g, card.answer, W * 0.56, 4);
         lines.forEach((l, i) => g.fillText(l, W / 2, H * 0.6 + i * 19));
         g.fillStyle = '#c2453f';
-        g.font = '11px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '11px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(`From. ${club.memberName(card.member)}`, W / 2, H * 0.93);
       } else {
-        g.font = '17px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '17px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(treeLabel(card.tree), W / 2, H * 0.2);
-        g.font = '13px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '13px Inter, KkakdugiDrafting, serif';
         g.fillText(letters.tr(card.category), W / 2, H * 0.27);
         g.fillStyle = '#5b2a24';
-        g.font = '15px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+        g.font = '15px Inter, KkakdugiDrafting, serif';
         const lines = wrapLines(g, card.answer, W * 0.66, 5);
         lines.forEach((l, i) => g.fillText(l, W / 2, H * 0.5 + i * 22));
         g.fillStyle = '#c2453f';
-        g.font = '13px Inter, ChosunIlboMyungjo, sans-serif';
+        g.font = '13px Inter, KkakdugiDrafting, sans-serif';
         g.fillText(`From. ${club.memberName(card.member)}`, W / 2, H * 0.86);
       }
     }
@@ -2219,7 +2223,7 @@ function worryTexture(text) {
   g.strokeStyle = 'rgba(150,110,80,0.35)'; g.lineWidth = 2;
   for (let y = 60; y < 320; y += 36) { g.beginPath(); g.moveTo(16, y); g.lineTo(240, y); g.stroke(); }
   g.fillStyle = '#4b2a1c';
-  g.font = '24px Inter, GeuriunXKukhanbakTture, ChosunIlboMyungjo, serif';
+  g.font = '24px Inter, KkakdugiDrafting, serif';
   wrapLines(g, text, 220, 7).forEach((l, i) => g.fillText(l, 18, 52 + i * 36));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

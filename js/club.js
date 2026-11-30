@@ -105,6 +105,7 @@ async function sbApi(method, url, body) {
     const [row] = await sb('rpc/toggle_like', { p_token: body.token, p_card: body.id });
     return { likes: Number(row.likes), mine: !!row.mine };
   }
+  if (url === '/api/visit') return { today: Number(await sb('rpc/visit_today', { p_visitor: body.visitor })) };
   if (url === '/api/songs') return { songs: (await sb('rpc/list_songs', {})).map(songRow) };
   if (url === '/api/song' && method === 'POST') {
     const [row] = await sb('rpc/add_song', { p_token: body.token, p_title: body.title, p_artist: body.artist, p_note: body.note });
@@ -242,6 +243,21 @@ export async function toggleLike(card) {
 
 /* ───────── 음악 우체통 ─────────
    연말에 함께 듣고 싶은 노래를 서로 추천. 서버가 없으면(혼자 모드) 이 브라우저에만 저장 */
+/** 오늘(한국 시간) 방문 기록 + 오늘 총 방문자 수. 서버가 없거나 아직 준비 안 됐으면 null */
+const VISITOR_KEY = 'december-club.visitor';
+export async function visitToday() {
+  if (!online) return null;
+  let visitor = read(VISITOR_KEY);
+  if (typeof visitor !== 'string' || !/^[\w-]{8,64}$/.test(visitor)) {
+    visitor = (crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');
+    write(VISITOR_KEY, visitor);
+  }
+  try {
+    const n = (await api('POST', '/api/visit', { visitor })).today;
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch { return null; }
+}
+
 const SONGS_KEY = 'december-club.songs';
 export const SONG_MAX = { title: 60, artist: 40, note: 80, mine: 10 };
 let songsMissing = false;

@@ -1689,6 +1689,7 @@ const presence = (() => {
         onThrow: (m) => receiveThrow(m),
         onLeave: (id) => removeOther(id),
         onJoin: () => { force = true; },              // 새로 들어온 사람에게 내 위치를 바로 알려 줌
+        onCount: (n) => showOnline(n),
       });
     },
     send(state) {
@@ -2961,14 +2962,33 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 function refreshMyName() {
   const me = club.getMe();
   if (!me) return;
-  const name = club.memberName(me.no);
-  memberEl.innerHTML = `December Club · <b>${esc(name)}</b>`;
-  nameTag.set(name);
+  nameTag.set(club.memberName(me.no));
 }
+// 왼쪽 위: 지금 접속해 있는 사람 수
+let onlineN = 1;
+function showOnline(n = onlineN) {
+  onlineN = n;
+  memberEl.innerHTML = `<i class="member__dot" aria-hidden="true"></i><span>${say('online.count', { n: `<b>${onlineN}</b>` })}</span>`;
+}
+showOnline();
+// 그 아래: 오늘 총 방문자 수 (서버가 없으면 숨김)
+const visitsEl = document.querySelector('.visits');
+let visitsN = null, visitsShown = false;
+function showVisits() {
+  visitsEl.hidden = !(visitsShown && visitsN);
+  if (visitsN) visitsEl.innerHTML = say('visits.today', { n: `<b>${visitsN}</b>` });
+}
+async function refreshVisits() {
+  const n = await club.visitToday();
+  if (n) { visitsN = Math.max(n, visitsN || 0); showVisits(); }
+}
+document.addEventListener('lang:change', () => { showOnline(); showVisits(); });
 const joined = club.join().then(async (me) => {
   refreshMyName();
   dressHero(hero, me.no);
   presence.start(me.no);
+  refreshVisits();
+  if (club.isOnline()) setInterval(() => { if (!document.hidden) refreshVisits(); }, 60000);
   memberEl.title = club.isOnline() ? '' : say('offline');
   await syncAll(false);
   if (club.isOnline()) setInterval(() => { if (!document.hidden) syncAll(true); }, 8000);
@@ -2979,6 +2999,8 @@ document.addEventListener('scene:start', () => {
   throwBtn.classList.add('is-on');
   joined.then(async (me) => {
     memberEl.classList.add('is-on');
+    visitsShown = true;
+    showVisits();
     const ny = newYearCountdown();
     const dday = ny.days ? `D-${ny.days}` : `Happy New Year`;
     const note = ny.days ? say('dday.note', { year: ny.year, days: ny.days }) : say('newyear.note', { year: ny.year });
@@ -3036,7 +3058,12 @@ nickForm.addEventListener('submit', async (e) => {
     nickGo.disabled = false;
   }
 });
-memberEl.addEventListener('click', () => { if (running && nickForm.hidden && !uiOpen()) openNick(false); });
+// 닉네임 바꾸기는 '내 회고' 창에서
+document.addEventListener('nick:edit', () => {
+  if (!running || !nickForm.hidden) return;
+  mine.close();
+  openNick(false);
+});
 
 const worryText = worryForm.querySelector('.worry__text');
 const worryToast = document.querySelector('.worry-toast');

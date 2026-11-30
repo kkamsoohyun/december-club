@@ -8,10 +8,10 @@ const SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 export const myId = Math.random().toString(36).slice(2, 10);   // 이번 접속(탭) 하나를 가리키는 이름
 
 /**
- * @param {{ no:number, onPos:(m:object)=>void, onThrow:(m:object)=>void, onLeave:(id:string)=>void, onJoin:()=>void }} h
+ * @param {{ no:number, onPos:(m:object)=>void, onThrow:(m:object)=>void, onLeave:(id:string)=>void, onJoin:()=>void, onCount?:(n:number)=>void }} h
  * @returns {Promise<{ send:(msg:object)=>void, emit:(event:string, msg:object)=>void }>} 위치 보내기 / 눈 던지기 같은 일 알리기
  */
-export async function connect({ no, onPos, onThrow, onLeave, onJoin }) {
+export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = () => {} }) {
   const none = { send() {}, emit() {} };
   if (SUPABASE.url && SUPABASE.anonKey) {
     try {
@@ -29,6 +29,8 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin }) {
       ch.on('broadcast', { event: 'bye' }, ({ payload }) => payload && onLeave(payload.id));
       ch.on('presence', { event: 'leave' }, ({ key }) => onLeave(key));
       ch.on('presence', { event: 'join' }, ({ key }) => { if (key !== myId) onJoin(); });
+      // 지금 접속해 있는 사람 수 (탭 하나 = 한 명, 나 포함)
+      ch.on('presence', { event: 'sync' }, () => onCount(Math.max(1, Object.keys(ch.presenceState()).length)));
       ch.subscribe((status) => {
         if (status === 'SUBSCRIBED') { ready = true; ch.track({ no }); onJoin(); }
         else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') ready = false;
@@ -47,15 +49,26 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin }) {
   // 로컬 시험용: 같은 브라우저 탭끼리
   if (!('BroadcastChannel' in window)) return none;
   const bc = new BroadcastChannel('december-village');
+  const seen = new Map();                                   // 다른 탭 → 마지막 소식 시각
+  const count = () => onCount(1 + seen.size);
+  setInterval(() => {
+    const now = Date.now();
+    for (const [id, at] of seen) if (now - at > 10000) seen.delete(id);
+    count();
+  }, 3000);
   bc.onmessage = ({ data }) => {
     if (!data || data.id === myId) return;
-    if (data.type === 'bye') onLeave(data.id);
-    else if (data.type === 'hello') onJoin();
+    if (data.type === 'bye') { seen.delete(data.id); count(); onLeave(data.id); return; }
+    const isNew = !seen.has(data.id);
+    seen.set(data.id, Date.now());
+    if (isNew) count();
+    if (data.type === 'hello') onJoin();
     else if (data.type === 'throw') onThrow(data);
     else onPos(data);
   };
   addEventListener('pagehide', () => bc.postMessage({ type: 'bye', id: myId }));
   bc.postMessage({ type: 'hello', id: myId });
+  count();
   return {
     send: (msg) => bc.postMessage(msg),
     emit: (event, msg) => bc.postMessage({ ...msg, type: event }),

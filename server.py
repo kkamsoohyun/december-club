@@ -146,6 +146,20 @@ class Handler(SimpleHTTPRequestHandler):
                     who.append(me)
                 save(db)
             return self.reply(200, {"likes": len(who), "mine": me in who})
+        if path == "/api/visit":
+            visitor = str(data.get("visitor", ""))
+            day = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))   # 한국 시간 날짜
+            with lock:
+                db = load()
+                visits = db.setdefault("visits", {})
+                for d in [d for d in visits if d < day]:
+                    del visits[d]                                          # 지난 날은 지움
+                today = visits.setdefault(day, [])
+                if 8 <= len(visitor) <= 64 and visitor.replace("-", "").replace("_", "").isalnum() and visitor not in today:
+                    today.append(visitor)
+                    save(db)
+                n = len(today)
+            return self.reply(200, {"today": n})
         if path == "/api/songs":
             with lock:
                 songs = sorted(load().get("songs", []), key=lambda x: x["createdAt"], reverse=True)[:300]

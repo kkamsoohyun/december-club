@@ -361,6 +361,10 @@
     .mine__x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: #a0442f; font-size: 18px; cursor: pointer; padding: 6px; line-height: 1; }
     .mine__title { margin: 0; text-align: center; font-size: 21px; font-weight: normal; color: #a0442f; }
     .mine__sub { margin: 4px 0 10px; text-align: center; font-size: 12px; opacity: 0.6; min-height: 1.2em; }
+    .mine__nick { display: block; margin: 4px auto 0; padding: 4px 10px; border: 0; background: none; color: #a0442f; font: 12px/1 'Inter', 'KkakdugiDrafting', sans-serif; opacity: 0.7; cursor: pointer; }
+    .mine__nick::before { content: '✎ '; }
+    .mine__nick:hover { opacity: 1; text-decoration: underline; }
+    .mine__nick[hidden] { display: none; }
     .mine__body { flex: 1 1 auto; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 0 4px; border-top: 1px dashed rgba(160, 68, 47, 0.3); scrollbar-width: thin; scrollbar-color: rgba(160, 68, 47, 0.35) transparent; }
     .mine__msg { margin: 0; padding: 36px 8px; text-align: center; font-size: 13px; opacity: 0.6; word-break: keep-all; }
     .mine__tree { padding: 14px 0 4px; }
@@ -671,11 +675,19 @@
       opacity: 0;
       transition: opacity .8s ease;
       pointer-events: none;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
     }
-    .member.is-on { opacity: 1; pointer-events: auto; }
-    .member.is-on:hover { border-color: rgba(255, 220, 160, 0.8); }
-    .member::after { content: ' ✎'; font-style: normal; font-size: 0.85em; opacity: 0.6; }
+    .member.is-on { opacity: 1; }
+    .member__dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #5ee08a; box-shadow: 0 0 0 0 rgba(94, 224, 138, 0.6);
+      animation: online-pulse 2.4s ease-out infinite;
+    }
+    @keyframes online-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(94, 224, 138, 0.55); }
+      70%, 100% { box-shadow: 0 0 0 7px rgba(94, 224, 138, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .member__dot { animation: none; } }
 
     /* ── 닉네임 정하기 ── */
     .nick {
@@ -731,6 +743,28 @@
       .hint--walk { top: max(62px, calc(env(safe-area-inset-top) + 48px)); font-size: 12px; }
     }
     .member b { font-style: normal; color: #ffd27a; }
+    /* 배지 아래: 오늘 방문자 수 */
+    .visits {
+      position: fixed;
+      left: calc(max(16px, env(safe-area-inset-left)) + 6px);
+      top: calc(max(16px, env(safe-area-inset-top)) + 42px);
+      z-index: 5;
+      margin: 0;
+      color: rgba(255, 243, 220, 0.85);
+      font: 13px/1.2 'Inter', 'KkakdugiDrafting', sans-serif;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 6px rgba(0, 10, 40, 0.6);
+      white-space: nowrap;
+      pointer-events: none;
+      animation: visits-in .8s ease both;
+    }
+    .visits[hidden] { display: none; }
+    .visits b { font-weight: normal; color: #ffd27a; }
+    @keyframes visits-in { from { opacity: 0; } }
+    @media (max-width: 640px) {
+      .visits { font-size: 11px; top: calc(max(16px, env(safe-area-inset-top)) + 36px); }
+      .hint--walk { top: max(84px, calc(env(safe-area-inset-top) + 70px)); }
+    }
     .welcome {
       position: fixed;
       left: 50%;
@@ -1143,7 +1177,8 @@
     <button class="music" type="button" aria-pressed="true" data-i18n-attr="aria-label=btn.music, title=btn.music">♪</button>
     <button class="mine-btn" type="button" data-i18n-attr="aria-label=mine.btn, title=mine.btn"><span aria-hidden="true">✉</span><span class="mine-btn__label" data-i18n="mine.btnShort">내 회고</span></button>
     <button class="lang" type="button" data-i18n-attr="aria-label=btn.lang, title=btn.lang"><span lang="ko">KO</span><span lang="en">EN</span></button>
-    <button class="member" type="button" aria-live="polite" data-i18n-attr="title=nick.change"></button>
+    <p class="member" role="status" aria-live="polite"></p>
+  <p class="visits" aria-live="polite" hidden></p>
     <form class="nick" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="nick-title">
       <div class="nick__card">
         <h2 id="nick-title" class="nick__title" data-i18n="nick.title">닉네임을 정해 주세요</h2>
@@ -1163,6 +1198,7 @@
       <div class="mine__card">
         <button class="mine__x" type="button" data-i18n-attr="aria-label=songs.close">✕</button>
         <h2 id="mine-title" class="mine__title" data-i18n="mine.title">내 회고 모아보기</h2>
+        <button class="mine__nick" type="button" data-i18n="nick.change">닉네임 바꾸기</button>
         <p class="mine__sub"></p>
         <div class="mine__body"></div>
         <div class="mine__actions">

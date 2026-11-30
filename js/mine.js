@@ -18,6 +18,7 @@ const title = panel.querySelector('.mine__title');
 const copyBtn = panel.querySelector('.mine__copy');
 const shareBtn = panel.querySelector('.mine__share');
 const joinBtn = panel.querySelector('.mine__join');
+const nickBtn = panel.querySelector('.mine__nick');
 
 let cards = [];
 let state = 'idle';            // loading | ready | error
@@ -63,6 +64,7 @@ function render() {
   copyBtn.hidden = !(own && state === 'ready' && cards.length);
   shareBtn.hidden = !(own && club.isOnline());
   joinBtn.hidden = own;
+  nickBtn.hidden = !own;
   joinBtn.textContent = t(club.needsNickname() ? 'mine.join' : 'mine.goTrees');
   const n = state === 'ready' ? cards.length : 0;
   sub.textContent = own ? (n ? t('mine.count', { n }) : '') : t('mine.invite', { name });
@@ -156,6 +158,7 @@ shareBtn.addEventListener('click', async () => {
   setTimeout(() => { shareBtn.textContent = t('mine.share'); }, 2200);
 });
 joinBtn.addEventListener('click', close);
+nickBtn.addEventListener('click', () => document.dispatchEvent(new Event('nick:edit')));
 for (const ev of ['keydown', 'keyup']) panel.addEventListener(ev, (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); close(); } }, true);
 panel.addEventListener('pointerdown', (e) => { if (e.target === panel) close(); });

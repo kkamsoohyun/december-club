@@ -1720,9 +1720,25 @@ function makeNameTag(root) {
 
 /* ───────── 다른 접속자 ─────────
    걸을 때만 0.3초마다 위치를 보내고, 멈춰 있으면 3초마다 '나 여기 있어'만 보냄
-   받은 위치로 부드럽게 따라가며 걷는 자세를 만들고, 10초 동안 소식이 없으면 사라짐 */
+   받은 위치로 부드럽게 따라가며 걷는 자세를 만듦
+   탭을 내리거나 화면을 끄면 위치를 못 보내므로, 그 직전에 '자리 비움 + 마지막 자리'를 남김
+   → 다른 사람 화면에는 그 자리에 💤 를 단 채로 서 있고, 접속이 끊기면(접속 상태에서 빠지면) 사라짐 */
 const presence = (() => {
   let link = null, no = null, lastSent = 0, lastMsg = null, force = false;
+  const msg = (away) => ({
+    id: myPresenceId, no, name: club.memberName(no),
+    x: +state.pos.x.toFixed(2), y: +state.pos.y.toFixed(2), z: +state.pos.z.toFixed(2),
+    yaw: +state.yaw.toFixed(2), sit: state.seat ? 1 : 0, away: away ? 1 : 0,
+    ...(rolling && !away ? { ball: [+rolling.mesh.position.x.toFixed(2), +rolling.mesh.position.z.toFixed(2), +rolling.r.toFixed(3)] } : {}),
+  });
+  // 탭을 내리면 '자리 비움'을 알리고 접속 상태에도 마지막 자리를 남김, 돌아오면 바로 다시 알림
+  document.addEventListener('visibilitychange', () => {
+    if (!link) return;
+    const m = msg(document.hidden);
+    link.send(m);
+    link.track(m);
+    lastMsg = m; lastSent = performance.now(); force = !document.hidden;
+  });
   return {
     async start(memberNo) {
       no = memberNo;
@@ -1733,24 +1749,24 @@ const presence = (() => {
         onLeave: (id) => removeOther(id),
         onJoin: () => { force = true; },              // 새로 들어온 사람에게 내 위치를 바로 알려 줌
         onCount: (n) => showOnline(n),
+        onSync: (list) => syncOthers(list),
+        onBall: (m) => receiveBall(m),
       });
+      link.track(msg(document.hidden));                // 처음 들어온 자리도 남겨 둠
     },
     send(state) {
       if (!link || document.hidden) return;
       const now = performance.now();
-      const m = {
-        id: myPresenceId, no, name: club.memberName(no),
-        x: +state.pos.x.toFixed(2), y: +state.pos.y.toFixed(2), z: +state.pos.z.toFixed(2),
-        yaw: +state.yaw.toFixed(2), sit: state.seat ? 1 : 0,
-      };
+      const m = msg(false);
       const changed = !lastMsg || Math.hypot(m.x - lastMsg.x, m.z - lastMsg.z) > 0.03
-        || Math.abs(m.yaw - lastMsg.yaw) > 0.05 || m.sit !== lastMsg.sit || Math.abs(m.y - lastMsg.y) > 0.03;
+        || Math.abs(m.yaw - lastMsg.yaw) > 0.05 || m.sit !== lastMsg.sit || Math.abs(m.y - lastMsg.y) > 0.03 || !!m.ball !== !!lastMsg.ball;
       const due = force || (changed ? now - lastSent > 300 : now - lastSent > 3000);
       if (!due) return;
       link.send(m);
       lastSent = now; lastMsg = m; force = false;
     },
     throw(m) { link?.emit('throw', m); },
+    ball(m) { link?.emit('ball', m); force = true; },
     nudge() { force = true; },
   };
 })();
@@ -1768,16 +1784,31 @@ function receiveOther(m) {
     others.set(m.id, o);
   }
   const name = typeof m.name === 'string' && m.name.trim() ? m.name.slice(0, 12) : club.memberName(m.no);
-  if (o.name !== name) { o.name = name; o.tag.set(name); }   // 닉네임을 바꾸면 머리 위 이름도 바로
+  setAway(o, !!m.away, name);                                // 닉네임을 바꾸면 머리 위 이름도 바로
   o.target.set(m.x, m.y || 0, m.z);
   o.targetYaw = m.yaw || 0;
   o.sit = m.sit ? 1 : 0;
+  const b = m.ball;                                          // 굴리는 중인 눈덩이 [x, z, r]
+  o.ballTarget = Array.isArray(b) && b.length === 3 && b.every(Number.isFinite) && b[2] >= 0.1 && b[2] <= SNOWBALL.MAX + 0.01 ? b : null;
   o.seen = clock.elapsedTime;
+}
+// 머리 위 이름표: 자리 비운 사람은 💤 를 붙임
+function setAway(o, away, name = o.name) {
+  if (o.name === name && o.away === away) return;
+  o.name = name; o.away = away;
+  o.tag.set(away ? '💤 ' + name : name);
+}
+// 접속 상태 목록이 바뀔 때: 목록에서 빠진 사람은 지우고, 아직 못 본 사람·자리 비운 사람은 남긴 자리에 세움
+function syncOthers(list) {
+  const ids = new Set(list.map((m) => m.id));
+  for (const [id, o] of others) if (!ids.has(id) && clock.elapsedTime - o.seen > 5) removeOther(id);
+  for (const m of list) if (typeof m.x === 'number' && (m.away || !others.has(m.id))) receiveOther(m);
 }
 function removeOther(id) {
   const o = others.get(id);
   if (!o) return;
   clearSplats(o.h);
+  if (o.ball) scene.remove(o.ball.mesh);
   scene.remove(o.h.root);
   o.h.root.traverse((x) => {
     if (x.geometry) x.geometry.dispose();
@@ -1787,7 +1818,7 @@ function removeOther(id) {
 }
 function updateOthers(dt, t) {
   for (const [id, o] of others) {
-    if (t - o.seen > 10) { removeOther(id); continue; }
+    if (t - o.seen > 10 && !o.away) setAway(o, true);   // 소식이 끊겼지만 아직 접속 중이면 자리 비움으로 (나가면 접속 상태에서 지워 줌)
     const p = o.h.root.position;
     const before = p.clone();
     const far = p.distanceTo(o.target) > 6;              // 순간이동(문 통과 등)은 바로 옮김
@@ -1801,6 +1832,7 @@ function updateOthers(dt, t) {
     o.sitK += (o.sit - o.sitK) * Math.min(1, dt * 5);
     poseHero(o.h, o.phase, speedF, t, o.sitK);
     throwPose(o.h, t - (o.thrown ?? -10));
+    updateOtherBall(o, dt);
   }
 }
 
@@ -2384,7 +2416,8 @@ function pick(clientX, clientY) {
 /* ───────── 눈 굴리기 ─────────
    R(또는 ☃ 버튼)을 누르면 발 앞에 작은 눈덩이가 생기고, 걸을수록 굴러가며 커짐
    다시 누르면 그 자리에 놓음. 더 큰 눈덩이 바로 옆에 놓으면 위로 올라가 눈사람이 됨
-   (내 화면에만 보임) */
+   굴리는 눈덩이는 위치 소식에 실어 보내고, 놓은 눈덩이는 'ball' 로 알려서 다른 접속자에게도 보임
+   (놓아 둔 눈덩이는 저장하지 않으므로 나중에 들어온 사람에게는 안 보임) */
 const snowballs = [];                                    // 놓아 둔 눈덩이 { mesh, r, collider, top }
 const SNOWBALL = { START: 0.14, MAX: 1.05, GROW: 0.045, KEEP: 24 };
 const snowballMat = new THREE.MeshStandardMaterial({ color: 0xf3f7ff, roughness: 1, metalness: 0 });
@@ -2400,6 +2433,7 @@ function startRolling() {
   scene.add(mesh);
   rolling = { mesh, r: SNOWBALL.START, last: null };
   rollBtn.setAttribute('aria-pressed', 'true');
+  presence.nudge();
   window.Sound && Sound.crunch();
 }
 
@@ -2411,18 +2445,22 @@ function letGo() {
   // 옆에 더 큰 눈덩이(또는 눈사람 몸통)가 있으면 그 위로 쌓기
   const base = snowballs.find((b) => !b.covered && b.r > r * 1.05
     && Math.hypot(b.mesh.position.x - mesh.position.x, b.mesh.position.z - mesh.position.z) < b.r + r + 0.15);
-  const ball = { mesh, r, collider: null, covered: false };
-  if (base) {
-    mesh.position.set(base.mesh.position.x, base.top + r * 0.82, base.mesh.position.z);
-    base.covered = true;
-    ball.top = mesh.position.y + r;
-  } else {
+  if (base) mesh.position.set(base.mesh.position.x, base.top + r * 0.82, base.mesh.position.z);
+  placeBall(mesh, r, base);
+  window.Sound && Sound.crunch();
+  const p = mesh.position;
+  presence.ball({ id: myPresenceId, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), r: +r.toFixed(3) });
+}
+
+// 눈덩이를 그 자리에 놓기 (base 가 있으면 그 위에 얹힌 것 — 눈사람)
+function placeBall(mesh, r, base) {
+  const ball = { mesh, r, collider: null, covered: false, top: mesh.position.y + r };
+  if (base) base.covered = true;
+  else {
     ball.collider = { x: mesh.position.x, z: mesh.position.z, r: r * 0.9 };
     trees.push(ball.collider);                           // 큰 눈덩이는 지나갈 수 없게
-    ball.top = mesh.position.y + r;
   }
   snowballs.push(ball);
-  window.Sound && Sound.crunch();
   while (snowballs.length > SNOWBALL.KEEP) {             // 너무 많아지면 오래된 것부터 녹음
     const old = snowballs.shift();
     scene.remove(old.mesh);
@@ -2430,6 +2468,47 @@ function letGo() {
   }
 }
 const toggleRolling = () => (rolling ? letGo() : startRolling());
+
+// 다른 사람이 놓은 눈덩이: 보낸 자리(쌓인 높이 포함) 그대로 놓음
+function receiveBall(m) {
+  if (![m.x, m.y, m.z, m.r].every(Number.isFinite) || m.r < 0.1 || m.r > SNOWBALL.MAX + 0.01 || m.y > 6) return;
+  const o = others.get(m.id);
+  if (o?.ball) { scene.remove(o.ball.mesh); o.ball = null; }   // 굴리던 눈덩이는 놓은 것으로 바꿈
+  const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.scale.setScalar(m.r);
+  mesh.position.set(m.x, m.y, m.z);
+  scene.add(mesh);
+  const stacked = m.y > m.r * 1.3;
+  const base = stacked ? snowballs.find((b) => !b.covered && Math.hypot(b.mesh.position.x - m.x, b.mesh.position.z - m.z) < b.r + 0.2) : null;
+  if (stacked && !base) {                                // 밑 눈덩이를 못 찾아도 지나갈 수 있게만 두고 놓음
+    snowballs.push({ mesh, r: m.r, collider: null, covered: false, top: m.y + m.r });
+    return;
+  }
+  placeBall(mesh, m.r, base);
+  window.Sound && near(m.x, m.z) > 0.6 && Sound.crunch();
+}
+
+// 다른 사람이 굴리는 중인 눈덩이: 위치 소식의 ball [x, z, r] 을 부드럽게 따라감
+function updateOtherBall(o, dt) {
+  const b = o.ballTarget;
+  if (!b) { if (o.ball) { scene.remove(o.ball.mesh); o.ball = null; } return; }
+  if (!o.ball) {
+    const mesh = new THREE.Mesh(snowballGeo, snowballMat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.position.set(b[0], b[2] * 0.94, b[1]);
+    scene.add(mesh);
+    o.ball = { mesh, r: b[2] };
+  }
+  const { mesh } = o.ball;
+  const k = Math.min(1, dt * 7);
+  const nx = mesh.position.x + (b[0] - mesh.position.x) * k, nz = mesh.position.z + (b[1] - mesh.position.z) * k;
+  const mx = nx - mesh.position.x, mz = nz - mesh.position.z, d = Math.hypot(mx, mz);
+  o.ball.r += (b[2] - o.ball.r) * k;
+  if (d > 1e-4 && d < 2) mesh.rotateOnWorldAxis(new THREE.Vector3(mz / d, 0, -mx / d), d / o.ball.r);
+  mesh.scale.setScalar(o.ball.r);
+  mesh.position.set(nx, o.ball.r * 0.94, nz);
+}
 
 function updateSnowball(indoors) {
   if (!rolling) return;

@@ -8,11 +8,12 @@ const SB_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 export const myId = Math.random().toString(36).slice(2, 10);   // 이번 접속(탭) 하나를 가리키는 이름
 
 /**
- * @param {{ no:number, onPos:(m:object)=>void, onThrow:(m:object)=>void, onLeave:(id:string)=>void, onJoin:()=>void, onCount?:(n:number)=>void }} h
- * @returns {Promise<{ send:(msg:object)=>void, emit:(event:string, msg:object)=>void }>} 위치 보내기 / 눈 던지기 같은 일 알리기
+ * @param {{ no:number, onPos:(m:object)=>void, onThrow:(m:object)=>void, onLeave:(id:string)=>void, onJoin:()=>void, onCount?:(n:number)=>void, onSync?:(list:object[])=>void, onBall?:(m:object)=>void }} h
+ * @returns {Promise<{ send:(msg:object)=>void, emit:(event:string, msg:object)=>void, track:(msg:object)=>void }>}
+ *   위치 보내기 / 눈 던지기 같은 일 알리기 / 접속 상태에 마지막 자리 남기기(자리 비울 때)
  */
-export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = () => {} }) {
-  const none = { send() {}, emit() {} };
+export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = () => {}, onSync = () => {}, onBall = () => {} }) {
+  const none = { send() {}, emit() {}, track() {} };
   if (SUPABASE.url && SUPABASE.anonKey) {
     try {
       const { createClient } = await import(SB_JS);
@@ -24,21 +25,29 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = (
         config: { broadcast: { self: false }, presence: { key: myId } },
       });
       let ready = false;
+      let meta = { no };                                    // 접속 상태에 붙여 두는 내 정보 (자리 비울 때 마지막 자리 포함)
       ch.on('broadcast', { event: 'pos' }, ({ payload }) => payload && payload.id !== myId && onPos(payload));
       ch.on('broadcast', { event: 'throw' }, ({ payload }) => payload && payload.id !== myId && onThrow(payload));
+      ch.on('broadcast', { event: 'ball' }, ({ payload }) => payload && payload.id !== myId && onBall(payload));
       ch.on('broadcast', { event: 'bye' }, ({ payload }) => payload && onLeave(payload.id));
       ch.on('presence', { event: 'leave' }, ({ key }) => onLeave(key));
       ch.on('presence', { event: 'join' }, ({ key }) => { if (key !== myId) onJoin(); });
       // 지금 접속해 있는 사람 수 (탭 하나 = 한 명, 나 포함)
-      ch.on('presence', { event: 'sync' }, () => onCount(Math.max(1, Object.keys(ch.presenceState()).length)));
+      // 접속 상태 목록: 위치를 못 보내는 사람(자리 비움)도 남긴 자리로 보여 주려고 같이 넘김
+      ch.on('presence', { event: 'sync' }, () => {
+        const st = ch.presenceState();
+        onCount(Math.max(1, Object.keys(st).length));
+        onSync(Object.entries(st).filter(([k]) => k !== myId).map(([k, metas]) => ({ ...metas[metas.length - 1], id: k })));
+      });
       ch.subscribe((status) => {
-        if (status === 'SUBSCRIBED') { ready = true; ch.track({ no }); onJoin(); }
+        if (status === 'SUBSCRIBED') { ready = true; ch.track(meta); onJoin(); }
         else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') ready = false;
       });
       addEventListener('pagehide', () => { ch.send({ type: 'broadcast', event: 'bye', payload: { id: myId } }); });
       return {
         send: (msg) => { if (ready) ch.send({ type: 'broadcast', event: 'pos', payload: msg }); },
         emit: (event, msg) => { if (ready) ch.send({ type: 'broadcast', event, payload: msg }); },
+        track: (msg) => { meta = { ...msg, no }; delete meta.id; if (ready) ch.track(meta); },
       };
     } catch (e) {
       console.warn('실시간 연결 실패 — 혼자 걷기로 계속', e);
@@ -53,7 +62,7 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = (
   const count = () => onCount(1 + seen.size);
   setInterval(() => {
     const now = Date.now();
-    for (const [id, at] of seen) if (now - at > 10000) seen.delete(id);
+    for (const [id, at] of seen) if (now - at > 60000) { seen.delete(id); onLeave(id); }   // 1분 넘게 조용하면 나간 걸로
     count();
   }, 3000);
   bc.onmessage = ({ data }) => {
@@ -64,6 +73,7 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = (
     if (isNew) count();
     if (data.type === 'hello') onJoin();
     else if (data.type === 'throw') onThrow(data);
+    else if (data.type === 'ball') onBall(data);
     else onPos(data);
   };
   addEventListener('pagehide', () => bc.postMessage({ type: 'bye', id: myId }));
@@ -72,5 +82,6 @@ export async function connect({ no, onPos, onThrow, onLeave, onJoin, onCount = (
   return {
     send: (msg) => bc.postMessage(msg),
     emit: (event, msg) => bc.postMessage({ ...msg, type: event }),
+    track: (msg) => bc.postMessage(msg),
   };
 }

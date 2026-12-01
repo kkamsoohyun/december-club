@@ -57,8 +57,11 @@ const COLORS = {
 };
 
 /* ───────── 렌더러 · 장면 · 카메라 ───────── */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 휴대폰은 화면 픽셀이 많아서 해상도를 조금 낮춰 그림 (느리면 아래 adaptQuality 가 더 낮춤)
+const COARSE = matchMedia('(pointer: coarse)').matches;
+let pixelRatio = Math.min(devicePixelRatio || 1, COARSE ? 1.5 : 2);
+renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -336,6 +339,7 @@ function mulberry(a) {
 
 /* ───────── 가로등 ───────── */
 let makeLamp;
+const lampGroups = [];      // 가로등 묶음 (나중에 움직이지 않는 부분을 한 덩어리로 합침)
 {
   const poleMat = new THREE.MeshLambertMaterial({ color: COLORS.lampPole });
   const bulbMat = new THREE.MeshBasicMaterial({ color: COLORS.lampLight });
@@ -346,6 +350,7 @@ let makeLamp;
   });
   makeLamp = (x, z, power = 9) => {
     const lamp = new THREE.Group();
+    lampGroups.push(lamp);
     lamp.position.set(x, heightAt(x, z), z);
 
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.7, 8), poleMat);
@@ -424,6 +429,7 @@ let makeLamp;
 /* ───────── 출발점 표지판 ───────── */
 const uiOpen = () => letters.isOpen() || songs.isOpen() || mine.isOpen();   // 카드·우체통 같은 창이 열려 있나
 let mailboxGroup = null;                          // 눌러서 음악 우체통을 여는 물체
+let mailHint = null;                              // 우체통 위 안내 네온 글씨
 const mailboxSpot = new THREE.Vector3();          // 음악 우체통 자리 (노래 추천 받을 때 씀)
 const signHearts = [];          // 표지판 하트 전구 { mat, glow, base, phase, size }
 {
@@ -499,6 +505,13 @@ const signHearts = [];          // 표지판 하트 전구 { mat, glow, base, ph
   box.position.set(1.55, 0, 0.35);
   box.rotation.y = -0.25;
   sign.add(box);
+
+  // 우체통 위 안내 네온 글씨 (누르면 우체통처럼 열림)
+  mailHint = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+  mailHint.scale.set(2.9, 1.0, 1);
+  mailHint.position.set(0, 2.5, 0);
+  box.add(mailHint);
+  drawMailHint();
 
   scene.add(sign);
   trees.push({ x: sign.position.x, z: sign.position.z, r: 0.3 });
@@ -629,6 +642,31 @@ function woodTexture(base, line) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
+
+/* 우체통 위 안내 글씨: 배경 없이 은은한 분홍 네온, 두 줄 */
+function drawMailHint() {
+  if (!mailHint) return;
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 220;
+  const g = c.getContext('2d');
+  const lines = say('mail.hint').split('\n');
+  g.font = 'bold 52px KkakdugiDrafting, Inter, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const draw = (blur, color, fill) => {
+    g.shadowColor = color; g.shadowBlur = blur; g.fillStyle = fill;
+    lines.forEach((l, i) => g.fillText(l, 320, 110 + (i - (lines.length - 1) / 2) * 60, 600));
+  };
+  draw(30, '#ff4f93', '#ff9cc4');                   // 바깥 번짐
+  draw(30, '#ff4f93', '#ff9cc4');
+  draw(8, '#ff7fb0', '#ffe3ef');                    // 안쪽 빛
+  draw(0, 'transparent', '#ffffff');                // 글씨 심
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  mailHint.material.map?.dispose();
+  mailHint.material.map = t;
+  mailHint.material.needsUpdate = true;
+}
+document.addEventListener('lang:change', drawMailHint);
 
 function labelSprite(text, color) {
   const c = document.createElement('canvas');
@@ -1293,6 +1331,11 @@ function applyTreeLevel(info, k) {
 }
 
 function animateDecor(dt, t) {
+  if (mailHint) {                                                       // 안내 글씨: 둥둥 떠다니며 은은하게 깜빡
+    mailHint.position.y = 2.5 + Math.sin(t * 1.4) * 0.1;
+    mailHint.position.x = Math.sin(t * 0.9) * 0.04;
+    mailHint.material.opacity = 0.86 + 0.14 * Math.sin(t * 2.1);
+  }
   // 표지판 하트 전구: 둘레를 따라 흐르듯 반짝, 큰 하트는 콩닥콩닥
   for (const h of signHearts) {
     const big = h.size > 0.2;
@@ -2897,11 +2940,127 @@ function update(dt, t) {
   if (!reduce) snow.update(dt, t, camTarget.x, camTarget.z);
 }
 
+/* ───────── 움직이지 않는 물체 합치기: 작은 상자·기둥 수백 개를 재질별로 한 덩어리로
+   → 매 프레임 그리기 명령 수가 크게 줄어듦 (모양·색은 그대로) */
+// 겉모습이 같은 재질은 같은 열쇠 (그림이 있는 재질은 그 그림별로)
+const matKey = (m) => (m.map || m.alphaMap || m.emissiveMap || m.normalMap || m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString())
+  ? m.uuid
+  : [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.opacity, m.side, m.vertexColors, m.flatShading, m.fog, m.toneMapped,
+     m.polygonOffset, m.polygonOffsetFactor, m.depthWrite, m.depthTest, m.blending, m.roughness, m.metalness].join(',');
+function mergeStatic(roots, into, { stop = new Set(), skip = new Set() } = {}) {
+  into.updateMatrixWorld(true);
+  const inv = into.matrixWorld.clone().invert();
+  const buckets = new Map();
+  const walk = (o) => {
+    if (skip.has(o)) return;
+    for (const c of [...o.children]) if (!stop.has(c)) walk(c);
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.children.length || o.renderOrder) return;
+    const mat = o.material;
+    if (Array.isArray(mat) || mat.transparent || o.morphTargetInfluences) return;
+    for (let q = o.parent; q && q !== into; q = q.parent) if (!q.visible) return;
+    const m = inv.clone().multiply(o.matrixWorld);
+    if (m.determinant() < 0) return;                          // 거울처럼 뒤집힌 건 면 방향이 바뀌므로 그대로 둠
+    const g = o.geometry, attrs = Object.keys(g.attributes).sort().join(',');
+    const key = [matKey(mat), o.castShadow, o.receiveShadow, attrs].join('|');
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push({ o, m });
+  };
+  for (const r of roots) walk(r);
+  let before = 0, after = 0;
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    const geos = list.map(({ o, m }) => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.clearGroups(); return g.applyMatrix4(m); });
+    const geo = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!geo) continue;
+    const { o } = list[0];
+    const merged = new THREE.Mesh(geo, o.material);
+    merged.castShadow = o.castShadow; merged.receiveShadow = o.receiveShadow;
+    into.add(merged);
+    for (const { o: x } of list) x.removeFromParent();
+    before += list.length; after++;
+  }
+  return [before, after];
+}
+{
+  const door = new Set([house.door.hinge, ...house.door.meshes]);
+  const moving = new Set([...door, ...stars, ...house.candles]);
+  const parts = new Set([house.roof, ...house.walls.map((w) => w.group)]);   // 실내에 들어가면 숨기는 부분은 따로
+  mergeStatic([house.group], house.group, { stop: parts, skip: moving });
+  for (const p of parts) mergeStatic([p], p, { skip: moving });
+  mergeStatic(lampGroups, scene);
+}
+
+/* ───────── 조명 줄이기: 점 조명이 29개라 화면의 모든 점이 매번 29개를 다 계산함
+   → 캐릭터 가까운 LIGHT_SLOTS 개만 켜 두고, 바뀔 때는 서서히 끄고 켬
+   (켜진 개수를 늘 같게 유지해야 셰이더를 다시 만들지 않아서 끊김이 없음) */
+const LIGHT_SLOTS = 12;
+const lightPool = (() => {
+  const all = [];
+  scene.traverse((o) => { if (o.isPointLight) all.push(o); });
+  if (all.length <= LIGHT_SLOTS) return null;
+  for (const l of all) {
+    let base = l.intensity;
+    l.userData.w = 0;
+    // 다른 코드(불꽃 깜빡임 등)가 intensity 를 정하면 그 값에 페이드 비율을 곱해서 씀
+    Object.defineProperty(l, 'intensity', { configurable: true, get: () => base * l.userData.w, set: (v) => { base = v; } });
+    l.userData.base = () => base;
+    l.visible = false;
+  }
+  const pos = new THREE.Vector3();
+  const score = (l) => {
+    if (l.userData.base() < 0.01) return 1e6;                 // 꺼진 조명(카드 없는 트리)은 맨 뒤로
+    l.getWorldPosition(pos);
+    return Math.hypot(pos.x - camTarget.x, pos.z - camTarget.z) - l.distance * 0.5;
+  };
+  const slots = [];                                          // { cur, next }
+  const ranked = () => all.map((l) => [score(l), l]).sort((a, b) => a[0] - b[0]);
+  for (const [, l] of ranked().slice(0, LIGHT_SLOTS)) { l.visible = true; l.userData.w = 1; slots.push({ cur: l, next: null }); }
+  let tAcc = 0;
+  return (dt) => {
+    for (const sl of slots) {                                // 바꾸는 중인 칸: 끄고 → 새 조명 켜기
+      if (sl.next) {
+        sl.cur.userData.w = Math.max(0, sl.cur.userData.w - dt * 2.5);
+        if (sl.cur.userData.w === 0) { sl.cur.visible = false; sl.cur = sl.next; sl.next = null; sl.cur.visible = true; }
+      } else if (sl.cur.userData.w < 1) sl.cur.userData.w = Math.min(1, sl.cur.userData.w + dt * 2.5);
+    }
+    if ((tAcc += dt) < 0.25) return;                         // 고르는 건 0.25초마다
+    tAcc = 0;
+    const r = ranked(), used = new Set(slots.flatMap((s) => [s.cur, s.next]));
+    const want = r.slice(0, LIGHT_SLOTS).map(([, l]) => l).filter((l) => !used.has(l));
+    if (!want.length) return;
+    const sc = new Map(r.map(([v, l]) => [l, v]));
+    // 지금 칸 중 가장 덜 중요한 조명을, 확실히 더 중요한 새 조명으로
+    const free = slots.filter((s) => !s.next).sort((a, b) => sc.get(b.cur) - sc.get(a.cur));
+    for (const l of want) {
+      const sl = free.shift();
+      if (!sl || sc.get(sl.cur) - sc.get(l) < 1.5) break;
+      sl.next = l;
+    }
+  };
+})();
+
+/* 초당 25프레임도 안 되는 상태가 이어지면 해상도를 한 단계씩 낮춤 (최저 1)
+   (아이폰 저전력 모드처럼 30프레임으로 묶인 기기는 건드리지 않음) */
+let slowT = 0;
+function adaptQuality(rawDt) {
+  if (document.hidden || rawDt > 0.25) return;               // 탭 전환 등은 무시
+  if (rawDt > 0.04) slowT += rawDt; else slowT = Math.max(0, slowT - rawDt * 0.5);
+  if (slowT > 2 && pixelRatio > 1) {
+    pixelRatio = Math.max(1, +(pixelRatio - 0.25).toFixed(2));
+    renderer.setPixelRatio(pixelRatio); resize();
+    slowT = 0;
+  }
+}
+
 /* ───────── 루프 ───────── */
 let running = false;
 function frame() {
-  const dt = Math.min(0.05, clock.getDelta());
+  const raw = clock.getDelta();
+  const dt = Math.min(0.05, raw);
   update(dt, clock.elapsedTime);
+  lightPool?.(dt);
+  adaptQuality(raw);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

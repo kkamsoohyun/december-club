@@ -3211,14 +3211,19 @@ function showOnline(n = onlineN) {
 showOnline();
 // 그 아래: 오늘 총 방문자 수 (서버가 없으면 숨김)
 const visitsEl = document.querySelector('.visits');
-let visitsN = null, visitsShown = false;
+let visitsN = null, visitsTotal = null, visitsShown = false;   // 오늘 방문자 / 지금까지 총 방문자
 function showVisits() {
   visitsEl.hidden = !(visitsShown && visitsN);
-  if (visitsN) visitsEl.innerHTML = say('visits.today', { n: `<b>${visitsN}</b>` });
+  if (!visitsN) return;
+  const n = `<b>${visitsN}</b>`;
+  visitsEl.innerHTML = visitsTotal ? say('visits.both', { n, total: `<b>${visitsTotal.toLocaleString()}</b>` }) : say('visits.today', { n });
 }
 async function refreshVisits() {
-  const n = await club.visitToday();
-  if (n) { visitsN = Math.max(n, visitsN || 0); showVisits(); }
+  const r = await club.visitToday();
+  if (!r) return;
+  visitsN = Math.max(r.today, visitsN || 0);
+  if (r.total) visitsTotal = Math.max(r.total, visitsTotal || 0);
+  showVisits();
 }
 document.addEventListener('lang:change', () => { showOnline(); showVisits(); });
 const joined = club.join().then(async (me) => {

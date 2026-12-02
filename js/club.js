@@ -105,7 +105,16 @@ async function sbApi(method, url, body) {
     const [row] = await sb('rpc/toggle_like', { p_token: body.token, p_card: body.id });
     return { likes: Number(row.likes), mine: !!row.mine };
   }
-  if (url === '/api/visit') return { today: Number(await sb('rpc/visit_today', { p_visitor: body.visitor })) };
+  if (url === '/api/visit') {
+    // 총 방문자 수 함수(supabase-visit-stats.sql)가 아직 없으면 오늘 수만
+    if (!statsMissing) {
+      try {
+        const [row] = await sb('rpc/visit_stats', { p_visitor: body.visitor });
+        return { today: Number(row.today), total: Number(row.total) };
+      } catch (e) { if (e.status !== 404) throw e; statsMissing = true; }
+    }
+    return { today: Number(await sb('rpc/visit_today', { p_visitor: body.visitor })) };
+  }
   if (url === '/api/songs') return { songs: (await sb('rpc/list_songs', {})).map(songRow) };
   if (url === '/api/song' && method === 'POST') {
     const [row] = await sb('rpc/add_song', { p_token: body.token, p_title: body.title, p_artist: body.artist, p_note: body.note });
@@ -243,8 +252,10 @@ export async function toggleLike(card) {
 
 /* ───────── 음악 우체통 ─────────
    연말에 함께 듣고 싶은 노래를 서로 추천. 서버가 없으면(혼자 모드) 이 브라우저에만 저장 */
-/** 오늘(한국 시간) 방문 기록 + 오늘 총 방문자 수. 서버가 없거나 아직 준비 안 됐으면 null */
+/** 오늘(한국 시간) 방문 기록 → { today, total } (total 은 지금까지 총 방문자 수, 모르면 null).
+    서버가 없거나 아직 준비 안 됐으면 null */
 const VISITOR_KEY = 'december-club.visitor';
+let statsMissing = false;
 export async function visitToday() {
   if (!online) return null;
   let visitor = read(VISITOR_KEY);
@@ -253,8 +264,10 @@ export async function visitToday() {
     write(VISITOR_KEY, visitor);
   }
   try {
-    const n = (await api('POST', '/api/visit', { visitor })).today;
-    return Number.isFinite(n) && n > 0 ? n : null;
+    const r = await api('POST', '/api/visit', { visitor });
+    const today = Number(r.today), total = Number(r.total);
+    if (!(today > 0)) return null;
+    return { today, total: total > 0 ? total : null };
   } catch { return null; }
 }
 

@@ -159,7 +159,8 @@ class Handler(SimpleHTTPRequestHandler):
                     today.append(visitor)
                     save(db)
                 n = len(today)
-            return self.reply(200, {"today": n})
+                total = len(db["members"])                                 # 지금까지 번호를 받은 사람 수
+            return self.reply(200, {"today": n, "total": total})
         if path == "/api/songs":
             with lock:
                 songs = sorted(load().get("songs", []), key=lambda x: x["createdAt"], reverse=True)[:300]
